@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do List with Tabs</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f0f0f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .container {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        width: 350px;
+    }
+    h2 { text-align: center; margin-bottom: 10px; }
+    input[type="text"] {
+        width: 65%;
+        padding: 8px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+    }
+    button {
+        padding: 8px 12px;
+        border: none;
+        background: #28a745;
+        color: white;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-left: 4px;
+    }
+    ul {
+        list-style: none;
+        padding: 0;
+        margin-top: 10px;
+    }
+    li {
+        padding: 8px;
+        background: #f9f9f9;
+        margin-bottom: 8px;
+        border-radius: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+    li.completed { text-decoration: line-through; color: #999; }
+    .delete-btn {
+        background: #dc3545;
+        border: none;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-left: 5px;
+    }
+    .tabs {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 10px;
+    }
+    .tab {
+        padding: 6px 12px;
+        cursor: pointer;
+        border-radius: 4px;
+        background: #e0e0e0;
+    }
+    .tab.active { background: #28a745; color: white; }
+    .clear-btn {
+        background: #007bff;
+        width: 100%;
+        margin-top: 5px;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h2>To-Do List</h2>
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('all')">All Tasks</div>
+        <div class="tab" onclick="showTab('completed')">Completed</div>
+    </div>
+    <div>
+        <input type="text" id="taskInput" placeholder="Add a task">
+        <button onclick="addTask()">Add</button>
+    </div>
+    <ul id="taskList"></ul>
+    <button class="clear-btn" onclick="clearCompleted()">Clear Completed</button>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+let currentTab = 'all';
+
+function saveTasks() {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+function renderTasks() {
+    const taskList = document.getElementById('taskList');
+    taskList.innerHTML = '';
+    tasks.forEach((task, index) => {
+        if (currentTab === 'completed' && !task.completed) return;
+        const li = document.createElement('li');
+        li.textContent = task.text;
+        if(task.completed) li.classList.add('completed');
+
+        li.addEventListener('click', () => {
+            tasks[index].completed = !tasks[index].completed;
+            saveTasks();
+            renderTasks();
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            tasks.splice(index, 1);
+            saveTasks();
+            renderTasks();
+        });
+
+        li.appendChild(deleteBtn);
+        taskList.appendChild(li);
+    });
+}
+
+function addTask() {
+    const input = document.getElementById('taskInput');
+    const taskText = input.value.trim();
+    if(taskText === '') return;
+    tasks.push({ text: taskText, completed: false });
+    saveTasks();
+    renderTasks();
+    input.value = '';
+}
+
+function showTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.tab[onclick="showTab('${tab}')"]`).classList.add('active');
+    renderTasks();
+}
+
+function clearCompleted() {
+    tasks = tasks.filter(task => !task.completed);
+    saveTasks();
+    renderTasks();
+}
+
+// Initial render
+renderTasks();
+</script>
+</body>
+</html>
